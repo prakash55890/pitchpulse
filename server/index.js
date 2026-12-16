@@ -1,0 +1,42 @@
+import express from 'express'
+import { sampleMatches } from './sample.js'
+import { realMatches, realScorecard } from './cricapi.js'
+
+const app = express()
+const key = process.env.CRICKET_API_KEY
+
+async function getMatches() {
+  if (!key) return { source: 'sample', matches: sampleMatches() }
+  return { source: 'api', matches: await realMatches(key) }
+}
+
+app.get('/api/matches', async (req, res) => {
+  try {
+    res.json(await getMatches())
+  } catch (err) {
+    console.error(err.message)
+    res.status(502).json({ error: 'Could not load matches' })
+  }
+})
+
+app.get('/api/matches/:id', async (req, res) => {
+  try {
+    const match = (await getMatches()).matches.find((m) => m.id === req.params.id)
+    if (!match) return res.status(404).json({ error: 'Match not found' })
+
+    if (key && match.state !== 'upcoming') {
+      const scorecard = await realScorecard(key, match.id).catch((err) => {
+        console.error('Scorecard:', err.message)
+        return []
+      })
+      if (scorecard.length) return res.json({ ...match, innings: scorecard })
+    }
+    res.json(match)
+  } catch (err) {
+    console.error(err.message)
+    res.status(502).json({ error: 'Could not load match' })
+  }
+})
+
+app.use(express.static('dist'))
+app.listen(process.env.PORT || 4000, () => console.log(`API on port ${process.env.PORT || 4000} (${key ? 'real' : 'sample'} data)`))
