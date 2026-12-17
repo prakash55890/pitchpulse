@@ -1,5 +1,5 @@
 // One call gives live matches plus about 7 days of results and fixtures.
-const CACHE_MS = 5 * 60 * 1000
+const CACHE_MS = 20 * 60 * 1000
 const cache = new Map()
 
 // Saves every answer, errors too, so a failing call cannot use up the daily limit.

@@ -7,7 +7,12 @@ const key = process.env.CRICKET_API_KEY
 
 async function getMatches() {
   if (!key) return { source: 'sample', matches: sampleMatches() }
-  return { source: 'api', matches: await realMatches(key) }
+  try {
+    return { source: 'api', matches: await realMatches(key) }
+  } catch (err) {
+    console.error('API failed, showing maintenance page:', err.message)
+    return { source: 'down', matches: [] }
+  }
 }
 
 app.get('/api/matches', async (req, res) => {
@@ -21,10 +26,12 @@ app.get('/api/matches', async (req, res) => {
 
 app.get('/api/matches/:id', async (req, res) => {
   try {
-    const match = (await getMatches()).matches.find((m) => m.id === req.params.id)
+    const { source, matches } = await getMatches()
+    if (source === 'down') return res.json({ down: true })
+    const match = matches.find((m) => m.id === req.params.id)
     if (!match) return res.status(404).json({ error: 'Match not found' })
 
-    if (key && match.state !== 'upcoming') {
+    if (source === 'api' && match.state !== 'upcoming') {
       const scorecard = await realScorecard(key, match.id).catch((err) => {
         console.error('Scorecard:', err.message)
         return []

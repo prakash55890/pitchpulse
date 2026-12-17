@@ -40,10 +40,19 @@ function Scores({ innings }) {
   ))
 }
 
+const Maintenance = () => (
+  <Card className="py-12 text-center">
+    <p className="text-4xl">🛠️</p>
+    <h2 className="mt-3 text-xl font-bold">Under maintenance</h2>
+    <p className="mt-2 text-slate-400">We will be back soon.</p>
+  </Card>
+)
+
 function Home() {
   const { data, error } = usePolling('/api/matches')
   const [tab, setTab] = useState('live')
   if (!data) return <p className="text-slate-400">{error || 'Loading…'}</p>
+  if (data.source === 'down') return <Maintenance />
   const list = data.matches.filter((m) => m.state === tab)
   return (
     <>
@@ -52,6 +61,7 @@ function Home() {
           <button key={t} onClick={() => setTab(t)} className={`rounded-full py-2 text-sm font-semibold capitalize ${tab === t ? 'bg-emerald-500 text-slate-950' : 'bg-slate-900'}`}>{t}</button>
         ))}
       </div>
+      {data.source === 'sample' && <p className="mb-2 text-sm text-amber-400">Demo data: fictional teams.</p>}
       {error && <p className="mb-2 text-sm text-amber-400">{error}</p>}
       {!list.length && <p className="text-slate-400">No {tab} matches right now.</p>}
       <div className="space-y-3">
@@ -134,6 +144,7 @@ function Scorecard({ match }) {
 function Match({ id }) {
   const { data: match, error } = usePolling(`/api/matches/${encodeURIComponent(id)}`)
   const [tab, setTab] = useState('live')
+  if (match?.down) return <Maintenance />
   if (!match) return <p className="text-slate-400">{error || 'Loading…'}</p>
   return (
     <>
