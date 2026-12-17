@@ -52,6 +52,7 @@ export const realMatches = (key) =>
         id: m.id,
         title: `${name(m.t1)} vs ${name(m.t2)}`,
         venue: m.series,
+        date: m.dateTimeGMT.slice(0, 10),
         status: m.ms === 'fixture' ? `Starts ${indiaTime(m.dateTimeGMT)} IST` : m.status,
         state: STATES[m.ms],
         teams: [code(m.t1), code(m.t2)],

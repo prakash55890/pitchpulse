@@ -1,9 +1,25 @@
 import express from 'express'
 import { sampleMatches } from './sample.js'
 import { realMatches, realScorecard } from './cricapi.js'
+import { bbsScorecard } from './bbs.js'
 
 const app = express()
 const key = process.env.CRICKET_API_KEY
+const bbsKey = process.env.BBS_API_KEY
+
+const logError = (name) => (err) => {
+  console.error(`${name}:`, err.message)
+  return []
+}
+
+// Finished matches try BigBallsData first, which saves CricketData's daily calls.
+async function getScorecard(match) {
+  if (bbsKey && match.state === 'finished') {
+    const card = await bbsScorecard(bbsKey, match).catch(logError('BigBallsData'))
+    if (card.length) return card
+  }
+  return realScorecard(key, match.id).catch(logError('Scorecard'))
+}
 
 async function getMatches() {
   if (!key) return { source: 'sample', matches: sampleMatches() }
@@ -32,10 +48,7 @@ app.get('/api/matches/:id', async (req, res) => {
     if (!match) return res.status(404).json({ error: 'Match not found' })
 
     if (source === 'api' && match.state !== 'upcoming') {
-      const scorecard = await realScorecard(key, match.id).catch((err) => {
-        console.error('Scorecard:', err.message)
-        return []
-      })
+      const scorecard = await getScorecard(match)
       if (scorecard.length) return res.json({ ...match, innings: scorecard })
     }
     res.json(match)
