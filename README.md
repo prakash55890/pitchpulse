@@ -16,10 +16,7 @@ with one new ball every 5 seconds in the live match.
 2. Copy `.env.example` to `.env` and paste the key after `CRICKET_API_KEY=`
 3. Run `npm run dev` again
 
-With a real key you get the match list and scores. The batter, bowler and
-scorecard screens work only with sample data for now. The server caches the
-list for 3 minutes; if it is in use all day, that can pass 100 calls, so raise
-CACHE_MS in server/cricapi.js to 15 minutes or more for a public demo.
+
 
 ## Files
 - server/index.js    API routes
